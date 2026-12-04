@@ -4,8 +4,15 @@ export type Photo = {
   width: number;
   height: number;
   title: string;
+  imageUrl?: string;
 };
 
 export function media(photo: Photo, width: number) {
+  if (photo.imageUrl) {
+    const url = new URL(photo.imageUrl);
+    url.searchParams.set("tr","w-"+Math.min(width,photo.width)+",q-82");
+    url.searchParams.set("v",photo.version);
+    return url.toString();
+  }
   return "/media/" + encodeURIComponent(photo.name) + "?w=" + width + "&v=" + photo.version;
 }

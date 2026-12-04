@@ -33,9 +33,12 @@ export default async function Home() {
         {resume?<a href="/resume" target="_blank" rel="noopener" className="button outline">View My Portfolio <small>PDF</small></a>:<div className="resume-pending"><button disabled className="button outline">View My Portfolio</button><small>Résumé PDF coming soon</small></div>}
       </div>
     </section>
-    <section className="contact" id="contact"><div className="wrap contact-inner"><div><p className="kicker"><i/> Get in touch</p><h2>Let’s connect and create<br/><em>something beautiful!</em></h2></div>
+    <section className="contact" id="contact">
+      <a href="https://www.instagram.com/vish_o_graphy/" target="_blank" rel="noopener">Check out my Work on Instagram! - @vish_o_graphy</a>
+    <div className="wrap contact-inner"><div><p className="kicker"><i /> Get in touch</p><h2>Let’s connect and create<br /><em>something beautiful!</em></h2></div>
       <div className="contacts"><a className="button cream" href={whatsapp} target="_blank" rel="noopener">Message on WhatsApp</a><a className="button light" href="tel:+917090990210">Call +91 70909 90210</a>
-      <a href="mailto:Pvishnushetty651@gmail.com">Pvishnushetty651@gmail.com</a><a href="https://www.instagram.com/vish_o_graphy/" target="_blank" rel="noopener">Instagram · @vish_o_graphy</a></div>
+        <a href="mailto:Pvishnushetty651@gmail.com">Pvishnushetty651@gmail.com</a>
+      </div>
     </div></section>
     <footer className="wrap"><span>© {new Date().getFullYear()} Vishnu Shetty</span><a href="#top">Back to top</a></footer>
     <Motion/>

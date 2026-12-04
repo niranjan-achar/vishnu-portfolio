@@ -2,8 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { media,type Photo } from "../lib/photo";
+import { prepareUpload } from "./prepare-upload";
 const headers={"x-photobook":"admin"};
-export default function Admin({authenticated,photos}:{authenticated:boolean;photos:Photo[]}) {
+export default function Admin({authenticated,photos,cloud}:{authenticated:boolean;photos:Photo[];cloud:boolean}) {
   const router=useRouter();
   const [password,setPassword]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
   const [deleting,setDeleting]=useState<string|null>(null);
@@ -26,7 +27,12 @@ export default function Admin({authenticated,photos}:{authenticated:boolean;phot
         action(async()=>{
           let count=0;const errors:string[]=[];
           for(const f of files) {
-            try {if(f.size>32*1024*1024)throw new Error("Exceeds 32 MB."); await send("/api/admin/photos?name="+encodeURIComponent(f.name),"POST",f);count++;}
+            try {
+              if(f.size>32*1024*1024)throw new Error("Exceeds 32 MB.");
+              const body=cloud?await prepareUpload(f):f;
+              await send("/api/admin/photos?name="+encodeURIComponent(f.name),"POST",body);
+              count++;
+            }
             catch(err){errors.push(f.name+" — "+(err as Error).message);}
           }
           return count+" added. "+errors.join(" ");

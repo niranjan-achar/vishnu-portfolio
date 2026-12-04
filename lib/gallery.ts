@@ -1,8 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import { access, link, mkdir, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { tmpdir } from "node:os";
 import sharp from "sharp";
 import type { Photo } from "./photo";
+import { archiveAsset, cloudGallery, imageKitEnabled, uploadAsset } from "./imagekit.ts";
 
 export const root = path.join(process.cwd(), "public", "portfolio");
 const series = path.join(root, "series");
@@ -27,8 +29,15 @@ export async function portfolioFile(...candidates: string[]) {
   return null;
 }
 export async function gallery(): Promise<Photo[]> {
-  await mkdir(series, {recursive:true});
-  const entries = (await readdir(series, {withFileTypes:true})).filter(e => e.isFile() && validName(e.name) && e.name.toLowerCase() !== "logo.jpeg");
+  if (imageKitEnabled()) return cloudGallery(descriptions);
+  return localGallery();
+}
+export async function localGallery(): Promise<Photo[]> {
+  const files = await readdir(series, {withFileTypes:true}).catch(error => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  const entries = files.filter(e => e.isFile() && validName(e.name) && e.name.toLowerCase() !== "logo.jpeg");
   entries.sort((a,b) => a.name.localeCompare(b.name, "en", {numeric:true, sensitivity:"base"}));
   const result: Photo[] = [];
   for (const {name} of entries) {
@@ -56,14 +65,19 @@ export async function rendition(name: string, width: number) {
   const source = path.join(series, name);
   const s = await stat(source);
   const key = createHash("sha256").update([name,version(s),width].join("|")).digest("hex");
-  const dir = path.join(privateDir, "cache");
+  const dir = process.env.VERCEL === "1" ? path.join(tmpdir(), "photobook-cache") : path.join(privateDir, "cache");
   const target = path.join(dir, key + ".webp");
   try { return await readFile(target); } catch {}
   const buffer = await sharp(source).rotate().resize({width,withoutEnlargement:true}).webp({quality:82}).toBuffer();
-  await mkdir(dir,{recursive:true});
   const temporary = target + "." + randomUUID();
-  await writeFile(temporary,buffer);
-  try { await rename(temporary,target); } finally { await unlink(temporary).catch(()=>{}); }
+  try {
+    await mkdir(dir,{recursive:true});
+    await writeFile(temporary,buffer);
+    await rename(temporary,target);
+  } catch {
+    // The rendered image is already available if the cache is read-only or full.
+    await unlink(temporary).catch(()=>{});
+  }
   return buffer;
 }
 export async function addPhoto(name: string, bytes: Buffer) {
@@ -75,6 +89,10 @@ export async function addPhoto(name: string, bytes: Buffer) {
   if (info.format !== format || (info.pages ?? 1) > 1) throw new Error("Choose a single photograph matching its file extension.");
   // Decode all pixels and strip embedded metadata before serving an admin upload.
   const cleaned = await image.rotate().toFormat(format, {quality:95}).toBuffer();
+  if (imageKitEnabled()) {
+    await uploadAsset(name,cleaned);
+    return;
+  }
   await mkdir(series,{recursive:true});
   const temp = path.join(series, "." + randomUUID());
   await writeFile(temp, cleaned, {flag:"wx"});
@@ -82,6 +100,7 @@ export async function addPhoto(name: string, bytes: Buffer) {
 }
 export async function removePhoto(name: string, expected: string) {
   if (!validName(name) || name.toLowerCase()==="logo.jpeg") return false;
+  if (imageKitEnabled()) return archiveAsset(name,expected);
   const file = path.join(series,name);
   if (version(await stat(file)) !== expected) return false;
   const trash = path.join(privateDir,"removed");
