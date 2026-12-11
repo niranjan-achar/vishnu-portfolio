@@ -1,3 +1,4 @@
+import * as portfolio from "../portfolio/handler";
 import * as photos from "../photos/handler";
 import * as session from "../session/handler";
 import * as print from "../print/handler";
@@ -8,6 +9,11 @@ import {gallery} from "../../../../lib/gallery";
 type Context={params:Promise<{action:string}>};
 async function dispatch(req:Request,ctx:Context){
   const {action}=await ctx.params;
+  if(action==="portfolio"){
+    if(req.method==="GET")return portfolio.GET();
+    if(req.method==="POST")return portfolio.POST(req);
+    if(req.method==="PUT")return portfolio.PUT(req);
+  }
   if(action==="photos" && req.method==="POST")return photos.POST(req);
   if(action==="photos" && req.method==="DELETE")return photos.DELETE(req);
   if(action==="session" && req.method==="POST")return session.POST(req);
@@ -24,4 +30,5 @@ async function dispatch(req:Request,ctx:Context){
   }
   return new Response(null,{status:404});
 }
-export {dispatch as POST,dispatch as PUT,dispatch as DELETE};
+export {dispatch as GET,dispatch as POST,dispatch as PUT,dispatch as DELETE};
+

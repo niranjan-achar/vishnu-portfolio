@@ -10,8 +10,8 @@ const config:NextConfig = {
   poweredByHeader:false,
   experimental:{proxyClientMaxBodySize:"40mb"},
   env:{PORTFOLIO_RESUME_URL:resumeUrl},
-  async redirects(){
-    return resumeUrl ? [{source:"/resume",destination:resumeUrl,permanent:false}] : [];
+  async rewrites(){
+    return [{source:"/resume",destination:"/api/admin/portfolio"}];
   },
   outputFileTracingIncludes:{"/*":[".photobook/deployed-gallery.json"]},
   outputFileTracingExcludes:{
@@ -20,4 +20,5 @@ const config:NextConfig = {
   }
 };
 export default config;
+
 

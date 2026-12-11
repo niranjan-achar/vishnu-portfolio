@@ -24,6 +24,26 @@ export default function Admin({authenticated,photos,cloud,cover,inset}:{authenti
   }
   return authenticated?<><div className="admin-title"><h1>Gallery <em>studio.</em></h1><button className="button outline" disabled={busy} onClick={()=>action(async()=>{await send("/api/admin/session","DELETE");window.location.replace("/");return "";})}>Sign out</button></div>
     {editing&&<PrintEditor target={editing} close={()=>setEditing(null)} saved={()=>{setEditing(null);setMessage("Photo updated.");router.refresh();}}/>}
+    <h2 className="studio-section-title">Portfolio PDF</h2>
+    <label className="upload-picker">Upload portfolio PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>{
+      const f=e.target.files?.[0];e.target.value="";if(!f)return;
+      action(async()=>{
+        if(await f.slice(0,5).text()!=="%PDF-")throw new Error("Choose a valid PDF.");
+        const url="/api/admin/portfolio";
+        if(cloud){
+          const auth=await fetch(url,{method:"POST",headers});
+          if(!auth.ok)throw new Error(await auth.text());
+          const form=new FormData();
+          for(const [k,v] of Object.entries(await auth.json()))form.set(k,String(v));
+          form.set("file",f);
+          const uploaded=await fetch("https://upload.imagekit.io/api/v1/files/upload",{method:"POST",body:form});
+          const result=await uploaded.json();
+          if(!uploaded.ok)throw new Error(result.message||"PDF upload failed.");
+          await send(url+"?id="+encodeURIComponent(result.fileId),"PUT");
+        }else await send(url,"PUT",f);
+        return "Portfolio PDF updated.";
+      });
+    }}/></label> <a href="/resume" target="_blank" rel="noopener">View current PDF</a>
     <h2 className="studio-section-title">Homepage photos</h2>
     <div className="admin-photos hero-options">{([["cover",cover],["inset",inset]] as const).map(([slot,p])=>p&&<article key={slot}><img src={media(p,480)} alt={p.title}/><strong>{slot==="cover"?"Main hero photo":"Inset hero photo"}</strong><button onClick={()=>setEditing({slot,photo:p})}>Edit / replace</button></article>)}</div>
     <h2 className="studio-section-title">Gallery photos</h2>
@@ -57,6 +77,7 @@ export default function Admin({authenticated,photos,cloud,cover,inset}:{authenti
       <button className="button primary" disabled={busy}>{busy?"Signing in…":"Sign in"}</button><p role="status">{message}</p>
     </form></div>;
 }
+
 
 
 
