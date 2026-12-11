@@ -3,8 +3,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { media,type Photo } from "../lib/photo";
 import { prepareUpload } from "./prepare-upload";
+import PrintEditor,{type EditTarget} from "./PrintEditor";
 const headers={"x-photobook":"admin"};
-export default function Admin({authenticated,photos,cloud}:{authenticated:boolean;photos:Photo[];cloud:boolean}) {
+export default function Admin({authenticated,photos,cloud,cover,inset}:{authenticated:boolean;photos:Photo[];cloud:boolean;cover?:Photo;inset?:Photo}) {
+  const [editing,setEditing]=useState<EditTarget|null>(null);
   const router=useRouter();
   const [password,setPassword]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
   const [deleting,setDeleting]=useState<string|null>(null);
@@ -18,9 +20,13 @@ export default function Admin({authenticated,photos,cloud}:{authenticated:boolea
     const r=await fetch(url,{method,body,headers});
     if(!r.ok)throw new Error((await r.text()) || "Your session expired. Please sign in again.");
   }
-  return authenticated?<><div className="admin-title"><h1>Gallery <em>studio.</em></h1><button className="button outline" disabled={busy} onClick={()=>action(async()=>{await send("/api/admin/session","DELETE");return "";})}>Sign out</button></div>
+  return authenticated?<><div className="admin-title"><h1>Gallery <em>studio.</em></h1><button className="button outline" disabled={busy} onClick={()=>action(async()=>{await send("/api/admin/session","DELETE");window.location.replace("/");return "";})}>Sign out</button></div>
+    {editing&&<PrintEditor target={editing} close={()=>setEditing(null)} saved={()=>{setEditing(null);setMessage("Photo updated.");router.refresh();}}/>}
+    <h2 className="studio-section-title">Homepage photos</h2>
+    <div className="admin-photos hero-options">{([["cover",cover],["inset",inset]] as const).map(([slot,p])=>p&&<article key={slot}><img src={media(p,480)} alt={p.title}/><strong>{slot==="cover"?"Main hero photo":"Inset hero photo"}</strong><button onClick={()=>setEditing({slot,photo:p})}>Edit / replace</button></article>)}</div>
+    <h2 className="studio-section-title">Gallery photos</h2>
     <p>Add or remove photographs from Selected work. Filenames determine their display order.</p>
-    <label className="upload">Add photographs <small>JPG, PNG or WebP · up to 32 MB each</small>
+    <label className="upload-picker"><span>Upload photos</span>
       <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{
         const files=Array.from(e.target.files??[]);e.target.value="";
         if(!files.length)return;
@@ -38,14 +44,17 @@ export default function Admin({authenticated,photos,cloud}:{authenticated:boolea
           return count+" added. "+errors.join(" ");
         });
       }}/>
-    </label><p role="status">{busy?"Saving changes…":message}</p>
+    </label><small className="upload-hint">JPG, PNG or WebP · up to 32 MB each</small><p role="status">{busy?"Saving changes…":message}</p>
     <div className="admin-photos">{photos.map(p=><article key={p.name}><img src={media(p,480)} alt={p.title} loading="lazy"/><strong>{p.name}</strong>
-      {deleting===p.name?<div><p>Remove this photo from the gallery?</p><button disabled={busy} onClick={()=>action(async()=>{
+      {deleting===p.name?<div className="photo-actions"><button className="confirm-delete" disabled={busy} onClick={()=>action(async()=>{
         await send("/api/admin/photos?name="+encodeURIComponent(p.name)+"&v="+p.version,"DELETE");setDeleting(null);return p.name+" removed.";
-      })}>Confirm removal</button> <button disabled={busy} onClick={()=>setDeleting(null)}>Cancel</button></div>:<button disabled={busy} onClick={()=>setDeleting(p.name)}>Remove</button>}
+      })}>Confirm delete</button> <button className="cancel-delete" disabled={busy} onClick={()=>setDeleting(null)}>Cancel</button></div>:<div className="photo-actions"><button disabled={busy} onClick={()=>setDeleting(p.name)}>Delete</button><button disabled={busy} onClick={()=>setEditing({slot:"gallery",photo:p})}>Crop</button></div>}
     </article>)}</div></>:<div className="signin"><p className="kicker"><i/> Photographer access</p><h1>Studio <em>sign-in.</em></h1>
     <form onSubmit={e=>{e.preventDefault();action(async()=>{await send("/api/admin/session","POST",password);setPassword("");return "";});}}>
       <label>Admin password<input required autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label>
       <button className="button primary" disabled={busy}>{busy?"Signing in…":"Sign in"}</button><p role="status">{message}</p>
     </form></div>;
 }
+
+
+

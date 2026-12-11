@@ -3,7 +3,7 @@ export async function GET(request:Request, context:{params:Promise<{name:string}
   const {name} = await context.params;
   const w = Number(new URL(request.url).searchParams.get("w"));
   try {
-    const bytes = await rendition(name, [480,800,1200,1800].includes(w) ? w : 800);
+    const bytes = await rendition(name, [480,800,1200,1800,3000].includes(w) ? w : 800);
     if (bytes) return new Response(new Uint8Array(bytes),{headers:{"Content-Type":"image/webp","Cache-Control":"public, max-age=0, must-revalidate","X-Content-Type-Options":"nosniff"}});
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
@@ -17,3 +17,4 @@ export async function GET(request:Request, context:{params:Promise<{name:string}
   }
   return new Response(null,{status:404});
 }
+

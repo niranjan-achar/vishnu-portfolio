@@ -9,6 +9,15 @@ export function Print({photo,large=false}:{photo:Photo;large?:boolean}) {
 }
 export default function Gallery({photos}:{photos:Photo[]}) {
   const [index,setIndex] = useState<number|null>(null);
+  const [front,setFront]=useState(0);
+  const [exit,setExit]=useState<{photo:Photo;dir:number;key:number}|null>(null);
+  const start=useRef<{x:number;y:number}|null>(null),swiped=useRef(false);
+  const current=front%Math.max(1,photos.length);
+  function turn(dir:number){
+    if(photos.length<2)return;
+    setExit({photo:photos[current],dir,key:performance.now()});
+    setFront((current+dir+photos.length)%photos.length);
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   const selected = index===null ? null : photos[index];
   const step = (n:number) => setIndex(i=>i===null?null:(i+n+photos.length)%photos.length);
@@ -21,10 +30,29 @@ export default function Gallery({photos}:{photos:Photo[]}) {
     return ()=>{ document.body.style.overflow=before; };
   },[index]);
   return <>
-    <div className="prints">{photos.map((photo,i)=><button className="gallery-print" data-reveal key={photo.name} onClick={()=>setIndex(i)} aria-label={"Open "+photo.title}>
-      <div className={"print-image "+(photo.height>photo.width?"vertical":"")}><Print photo={photo}/></div>
-      <span className="caption"><span>{photo.title}</span><span className="expand" aria-hidden="true">⤢</span></span>
-    </button>)}</div>
+    {photos.length>0&&<section className="photo-deck" aria-label="Photograph carousel" onKeyDown={e=>{
+      if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();turn(e.key==="ArrowRight"?1:-1);}
+    }}>
+      <div className="deck-stage">
+        {Array.from({length:Math.min(3,photos.length)},(_,depth)=>{
+          const p=photos[(current+depth)%photos.length];
+          return <div key={p.name} className={"deck-print depth-"+depth} aria-hidden={depth>0}>
+            <Print photo={p} large/>
+          </div>;
+        })}
+        {exit&&<div key={exit.key} className={"deck-print departing "+(exit.dir>0?"to-left":"to-right")} aria-hidden="true" onAnimationEnd={()=>setExit(null)}><Print photo={exit.photo} large/></div>}
+        <button className="deck-open" aria-label={"Open "+photos[current].title}
+          onPointerDown={e=>{if(!e.isPrimary)return;start.current={x:e.clientX,y:e.clientY};swiped.current=false;e.currentTarget.setPointerCapture(e.pointerId);}}
+          onPointerCancel={()=>{start.current=null;}}
+          onPointerUp={e=>{const s=start.current;start.current=null;if(!s)return;const dx=e.clientX-s.x;
+            if(Math.abs(dx)>32&&Math.abs(dx)>Math.abs(e.clientY-s.y)){swiped.current=true;turn(dx<0?1:-1);}
+          }}
+          onClick={e=>{if(e.detail===0||!swiped.current)setIndex(current);swiped.current=false;}}/>
+      </div>
+      <div className="deck-controls"><button aria-label="Previous photograph" disabled={photos.length<2} onClick={()=>turn(-1)}>‹</button>
+        <div aria-live="polite"><span>{current+1} / {photos.length}</span><strong>{photos[current].title}</strong></div>
+        <button aria-label="Next photograph" disabled={photos.length<2} onClick={()=>turn(1)}>›</button></div>
+    </section>}
     {photos.length===0&&<p>The gallery is being prepared.</p>}
     <dialog className="lightbox" ref={dialog} onClose={()=>setIndex(null)} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}
       onKeyDown={e=>{if(e.key==="ArrowLeft")step(-1); if(e.key==="ArrowRight")step(1);}} aria-label="Photograph viewer">
@@ -34,3 +62,4 @@ export default function Gallery({photos}:{photos:Photo[]}) {
     </dialog>
   </>;
 }
+

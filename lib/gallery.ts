@@ -4,7 +4,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import sharp from "sharp";
 import type { Photo } from "./photo";
-import { archiveAsset, cloudGallery, imageKitEnabled, uploadAsset } from "./imagekit.ts";
+import { archiveAsset, cloudGallery, imageKitEnabled, uploadAsset, waitForGalleryIndex } from "./imagekit.ts";
 
 export const root = path.join(process.cwd(), "public", "portfolio");
 const series = path.join(root, "series");
@@ -91,6 +91,7 @@ export async function addPhoto(name: string, bytes: Buffer) {
   const cleaned = await image.rotate().toFormat(format, {quality:95}).toBuffer();
   if (imageKitEnabled()) {
     await uploadAsset(name,cleaned);
+    await waitForGalleryIndex(name,true);
     return;
   }
   await mkdir(series,{recursive:true});
