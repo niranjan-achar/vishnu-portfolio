@@ -23,7 +23,7 @@ export class ImageKitError extends Error {
   status: number;
   constructor(status: number, message: string) { super(message); this.status=status; }
 }
-async function api(url: string, init: RequestInit = {}) {
+export async function api(url: string, init: RequestInit = {}) {
   const response = await fetch(url, {
     ...init, cache:"no-store", redirect:"error", signal:AbortSignal.timeout(init.body instanceof FormData ? 240000 : 60000),
     headers:{...init.headers, Authorization:"Basic "+Buffer.from(process.env.IMAGEKIT_PRIVATE_KEY+":").toString("base64")}
@@ -94,6 +94,7 @@ export async function archiveAsset(name:string, expected:string) {
   await waitForGalleryIndex(name,false);
   return true;
 }
+
 
 
 

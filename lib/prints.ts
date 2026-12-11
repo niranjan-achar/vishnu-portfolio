@@ -1,3 +1,4 @@
+import {readOrder} from "./order";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -12,7 +13,7 @@ const key=(id:string)=>createHash("sha256").update(id).digest("hex").slice(0,32)
 const photoKey=(p:Photo)=>key("gallery/"+p.name+"/"+p.version);
 export async function prints(){
   const cloud=imageKitEnabled();
-  const [photos,files]=await Promise.all([gallery(),cloud?listAssets(folder).then(a=>a.map(f=>f.name)):
+  const [photos,order,files]=await Promise.all([gallery(),readOrder(),cloud?listAssets(folder).then(a=>a.map(f=>f.name)):
     readdir(editDirectory).catch((e:NodeJS.ErrnoException)=>{if(e.code==="ENOENT")return [];throw e;})]);
   const latest=new Map<string,string>();
   for(const file of files.sort())latest.set(file.split("_")[0],file);
@@ -23,6 +24,8 @@ export async function prints(){
     const imageUrl=cloud?process.env.IMAGEKIT_URL_ENDPOINT!.replace(/\/+$/,"")+folder+"/"+file:"/edits/"+file;
     return {...p,width,height,imageUrl,editVersion:file};
   }
+  const ranks=new Map(order.map((name,i)=>[name,i]));
+  photos.sort((a,b)=>(ranks.get(a.name)??Infinity)-(ranks.get(b.name)??Infinity));
   const images=photos.map(p=>edited(p,photoKey(p)));
   const cover:Photo={name:"cover",title:"Cover photograph",version:"cover",width:960,height:1280,imageUrl:"/portfolio/hero/hero-1.jpeg"};
   const inset=images.find(p=>p.name==="5.JPG")??images[0];
@@ -47,3 +50,4 @@ export async function savePrint(slot:string,name:string,expected:string,bytes:Bu
   }
   return true;
 }
+

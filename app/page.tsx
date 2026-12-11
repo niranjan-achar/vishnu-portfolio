@@ -25,7 +25,12 @@ export default async function Home() {
         {hasInset&&<div className="small-print"><img src={media(inset,480)} width={inset.width} height={inset.height} alt={inset.title}/></div>}
       </div>
     </section>
-    <section className="work wrap section" id="work"><div className="section-head"><div><p className="kicker"><i/> The gallery</p><h2>Selected <em>work</em></h2></div><span className="count">{photos.length} photographs</span></div><Gallery photos={photos}/></section>
+    <section className="work wrap section" id="work">
+      <div className="section-head">
+        <div><p className="kicker"><i/> The gallery</p><h2>Selected <em>work</em></h2></div>
+        {/* <span className="count">{photos.length} photographs</span> */}
+        </div>
+          <Gallery photos={photos}/></section>
 
     <section id="about" className="about wrap section" data-reveal>
       {about&&<figure className="about-portrait"><img src={about} alt="Vishnu reviewing a photograph on his camera" loading="lazy" width="960" height="1280"/></figure>}

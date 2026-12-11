@@ -7,6 +7,8 @@ import PrintEditor,{type EditTarget} from "./PrintEditor";
 const headers={"x-photobook":"admin"};
 export default function Admin({authenticated,photos,cloud,cover,inset}:{authenticated:boolean;photos:Photo[];cloud:boolean;cover?:Photo;inset?:Photo}) {
   const [editing,setEditing]=useState<EditTarget|null>(null);
+  const [order,setOrder]=useState<string[]|null>(null);
+  function move(i:number,d:number){if(!order)return;const next=[...order];[next[i],next[i+d]]=[next[i+d],next[i]];setOrder(next);}
   const router=useRouter();
   const [password,setPassword]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
   const [deleting,setDeleting]=useState<string|null>(null);
@@ -25,7 +27,7 @@ export default function Admin({authenticated,photos,cloud,cover,inset}:{authenti
     <h2 className="studio-section-title">Homepage photos</h2>
     <div className="admin-photos hero-options">{([["cover",cover],["inset",inset]] as const).map(([slot,p])=>p&&<article key={slot}><img src={media(p,480)} alt={p.title}/><strong>{slot==="cover"?"Main hero photo":"Inset hero photo"}</strong><button onClick={()=>setEditing({slot,photo:p})}>Edit / replace</button></article>)}</div>
     <h2 className="studio-section-title">Gallery photos</h2>
-    <p>Add or remove photographs from Selected work. Filenames determine their display order.</p>
+    {order?<div className="order-editor"><ol>{order.map((name,i)=>{const p=photos.find(photo=>photo.name===name);return <li key={name}>{p&&<img src={media(p,480)} alt=""/>}<span>{i+1}. {name}</span><button aria-label={"Move "+name+" earlier"} disabled={busy||i===0} onClick={()=>move(i,-1)}>↑</button><button aria-label={"Move "+name+" later"} disabled={busy||i===order.length-1} onClick={()=>move(i,1)}>↓</button></li>;})}</ol><button className="button primary" disabled={busy} onClick={()=>action(async()=>{await send("/api/admin/order","PUT",JSON.stringify(order));setOrder(null);return "Gallery order saved.";})}>Save order</button> <button className="button outline" disabled={busy} onClick={()=>setOrder(null)}>Cancel</button></div>:<button className="button outline" disabled={busy||photos.length<2} onClick={()=>setOrder(photos.map(p=>p.name))}>Edit order</button>}
     <label className="upload-picker"><span>Upload photos</span>
       <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{
         const files=Array.from(e.target.files??[]);e.target.value="";
@@ -55,6 +57,7 @@ export default function Admin({authenticated,photos,cloud,cover,inset}:{authenti
       <button className="button primary" disabled={busy}>{busy?"Signing in…":"Sign in"}</button><p role="status">{message}</p>
     </form></div>;
 }
+
 
 
 
