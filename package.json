@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build --webpack",
+    "build": "node scripts/build-gallery.mjs && next build --webpack && node scripts/trim-media-traces.mjs",
     "start": "next start",
     "admin:setup": "node scripts/admin-setup.mjs",
     "gallery:migrate": "node --env-file=.env.local scripts/migrate-imagekit.mjs"
@@ -25,3 +25,5 @@
     "typescript": "^7.0.2"
   }
 }
+
+

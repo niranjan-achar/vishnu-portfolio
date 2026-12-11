@@ -8,9 +8,10 @@ import { media } from "../lib/photo";
 export const dynamic="force-dynamic";
 const whatsapp="https://wa.me/917090990210?text="+encodeURIComponent("Hi Vishnu, I saw your photography portfolio and would love to enquire about a shoot.");
 export default async function Home() {
-  const [{photos,cover,inset,hasInset},resume,about] = await Promise.all([prints(),
-    portfolioFile("vishnu-shetty-resume.pdf","series/vishnu-shetty-resume.pdf","about/vishnu-shetty-resume.pdf"),portfolioFile("about/hero-2.jpeg","hero/hero-2.jpeg")]);
+  const [{photos,cover,inset,hasInset},about] = await Promise.all([prints(),
+    portfolioFile("about/hero-2.jpeg","hero/hero-2.jpeg")]);
 
+  const resume=process.env.PORTFOLIO_RESUME_URL;
   return <main id="top">
     <a className="skip" href="#work">Skip to photographs</a>
     <header className="mast wrap"><Brand/><Menu/></header>
@@ -50,6 +51,7 @@ export default async function Home() {
     <Motion/>
   </main>;
 }
+
 
 
 

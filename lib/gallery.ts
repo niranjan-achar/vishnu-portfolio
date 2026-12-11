@@ -30,6 +30,7 @@ export async function portfolioFile(...candidates: string[]) {
 }
 export async function gallery(): Promise<Photo[]> {
   if (imageKitEnabled()) return cloudGallery(descriptions);
+  if(process.env.VERCEL==="1") return JSON.parse(await readFile(path.join(privateDir,"deployed-gallery.json"),"utf8"));
   return localGallery();
 }
 export async function localGallery(): Promise<Photo[]> {
@@ -110,3 +111,4 @@ export async function removePhoto(name: string, expected: string) {
   metadata.delete(name);
   return true;
 }
+
