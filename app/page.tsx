@@ -16,7 +16,8 @@ export default async function Home() {
     <a className="skip" href="#work">Skip to photographs</a>
     <header className="mast wrap"><Brand/><Menu/></header>
     <section className="hero wrap" aria-labelledby="cover-title">
-      <div className="hero-copy"><div className="kicker"><i/> Photographer’s portfolio</div>
+      <div className="hero-copy">
+        {/* <div className="kicker"><i/> Photographer’s portfolio</div> */}
         <h2 id="cover-title">The Art of<br/><em>Seeing</em><br/>Differently<span>.</span></h2>
         <p className="hero-by">Photographs by Vishnu Shetty</p>
         <div className="hero-actions"><a className="button primary" href="/resume" target="_blank" rel="noopener">View my Portfolio</a><a className="button outline" href="#contact">Contact me</a></div>
