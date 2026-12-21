@@ -43,7 +43,7 @@ export async function listAssets(folder=galleryFolder): Promise<Asset[]> {
     const query = new URLSearchParams({path:folder+"/",type:"file",limit:"100",skip:String(skip)});
     const response = await api("https://api.imagekit.io/v1/files?"+query);
     const batch:Asset[] = await response.json();
-    result.push(...batch.filter(a=>a.type==="file" && a.filePath===folder+"/"+a.name && a.width>0 && a.height>0 && /\.(jpe?g|png|webp)$/i.test(a.name) && a.name.toLowerCase()!=="logo.jpeg"));
+    result.push(...batch.filter(a=>a.type==="file" && a.filePath===folder+"/"+a.name && ((folder===galleryFolder && /\.(mp4|webm)$/i.test(a.name)) || (a.width>0 && a.height>0 && /\.(jpe?g|png|webp)$/i.test(a.name) && a.name.toLowerCase()!=="logo.jpeg"))));
     if(batch.length<100)break;
   }
   return result.sort((a,b)=>a.name.localeCompare(b.name,"en",{numeric:true,sensitivity:"base"}));
@@ -54,7 +54,7 @@ export async function cloudGallery(titles:readonly string[]):Promise<Photo[]> {
   return (await listAssets()).map(a=>{
     const stem = a.name.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ");
     const original = a.tags?.includes("vishnu-original") && /^\d+$/.test(stem);
-    return {name:a.name,width:a.width,height:a.height,version:assetVersion(a),
+    return {video:/\.(mp4|webm)$/i.test(a.name),name:a.name,width:a.width,height:a.height,version:assetVersion(a),
       title:(original && titles[Number(stem)-1]) || (/^\d+$/.test(stem)?"Photograph "+stem:stem),
       imageUrl:endpoint+a.filePath.split("/").map(encodeURIComponent).join("/")};
   });

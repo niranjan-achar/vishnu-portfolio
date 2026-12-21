@@ -1,4 +1,6 @@
+export type Group={id:string;title:string;hidden:boolean;items:string[]};
 export type Photo = {
+  video?:boolean;
   name: string;
   version: string;
   width: number;

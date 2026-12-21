@@ -101,6 +101,7 @@ export async function addPhoto(name: string, bytes: Buffer) {
   try { await link(temp,path.join(series,name)); } finally { await unlink(temp); }
 }
 export async function removePhoto(name: string, expected: string) {
+  if (imageKitEnabled() && /\.(mp4|webm)$/i.test(name)) return archiveAsset(name,expected);
   if (!validName(name) || name.toLowerCase()==="logo.jpeg") return false;
   if (imageKitEnabled()) return archiveAsset(name,expected);
   const file = path.join(series,name);

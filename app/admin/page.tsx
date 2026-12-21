@@ -8,6 +8,6 @@ export default async function Page() {
   const authenticated=await signedIn();
   const state=authenticated?await prints():null;
   return <main className="studio wrap">
-    <Admin authenticated={authenticated} photos={state?.photos??[]} cover={state?.cover} inset={state?.inset} cloud={imageKitEnabled()}/></main>;
+    <Admin about={state?.about} groups={state?.groups??[]} authenticated={authenticated} photos={state?.photos??[]} cover={state?.cover} inset={state?.inset} cloud={imageKitEnabled()}/></main>;
 }
 

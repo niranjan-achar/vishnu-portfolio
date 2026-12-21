@@ -1,14 +1,15 @@
 "use client";
+import Collections from "./Collections";
+import type {Group} from "../lib/photo";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { media,type Photo } from "../lib/photo";
 import { prepareUpload } from "./prepare-upload";
 import PrintEditor,{type EditTarget} from "./PrintEditor";
 const headers={"x-photobook":"admin"};
-export default function Admin({authenticated,photos,cloud,cover,inset}:{authenticated:boolean;photos:Photo[];cloud:boolean;cover?:Photo;inset?:Photo}) {
+export default function Admin({authenticated,photos,cloud,cover,inset,about,groups}:{about?:Photo;groups:Group[];authenticated:boolean;photos:Photo[];cloud:boolean;cover?:Photo;inset?:Photo}) {
   const [editing,setEditing]=useState<EditTarget|null>(null);
-  const [order,setOrder]=useState<string[]|null>(null);
-  function move(i:number,d:number){if(!order)return;const next=[...order];[next[i],next[i+d]]=[next[i+d],next[i]];setOrder(next);}
+  const [dirty,setDirty]=useState(false),[destination,setDestination]=useState("featured"),[revision,bump]=useState(0);
   const router=useRouter();
   const [password,setPassword]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
   const [deleting,setDeleting]=useState<string|null>(null);
@@ -45,20 +46,40 @@ export default function Admin({authenticated,photos,cloud,cover,inset}:{authenti
       });
     }}/></label> <a href="/resume" target="_blank" rel="noopener">View current PDF</a>
     <h2 className="studio-section-title">Homepage photos</h2>
-    <div className="admin-photos hero-options">{([["cover",cover],["inset",inset]] as const).map(([slot,p])=>p&&<article key={slot}><img src={media(p,480)} alt={p.title}/><strong>{slot==="cover"?"Main hero photo":"Inset hero photo"}</strong><button onClick={()=>setEditing({slot,photo:p})}>Edit / replace</button></article>)}</div>
-    <h2 className="studio-section-title">Gallery photos</h2>
-    {order?<div className="order-editor"><ol>{order.map((name,i)=>{const p=photos.find(photo=>photo.name===name);return <li key={name}>{p&&<img src={media(p,480)} alt=""/>}<span>{i+1}. {name}</span><button aria-label={"Move "+name+" earlier"} disabled={busy||i===0} onClick={()=>move(i,-1)}>↑</button><button aria-label={"Move "+name+" later"} disabled={busy||i===order.length-1} onClick={()=>move(i,1)}>↓</button></li>;})}</ol><button className="button primary" disabled={busy} onClick={()=>action(async()=>{await send("/api/admin/order","PUT",JSON.stringify(order));setOrder(null);return "Gallery order saved.";})}>Save order</button> <button className="button outline" disabled={busy} onClick={()=>setOrder(null)}>Cancel</button></div>:<button className="button outline" disabled={busy||photos.length<2} onClick={()=>setOrder(photos.map(p=>p.name))}>Edit order</button>}
-    <label className="upload-picker"><span>Upload photos</span>
-      <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e=>{
+    <div className="admin-photos hero-options">{([["cover",cover],["inset",inset],["about",about]] as const).map(([slot,p])=>p&&<article key={slot}><img src={media(p,480)} alt={p.title}/><strong>{slot==="cover"?"Main hero photo":slot==="about"?"About me":"Inset hero photo"}</strong><button onClick={()=>setEditing({slot,photo:p})}>Edit / replace</button></article>)}</div>
+    <fieldset disabled={busy} style={{border:0,padding:0,minWidth:0}}>
+      <Collections key={revision} groups={groups} photos={photos} dirty={setDirty} save={rows=>action(async()=>{
+        await send("/api/admin/categories","PUT",JSON.stringify(rows));setDirty(false);bump(n=>n+1);setDestination("featured");return "Categories saved.";
+      })}/>
+    </fieldset>
+    <h2 className="studio-section-title">Media library</h2>
+    {dirty&&<p>Save or cancel category changes before uploading or deleting.</p>}
+    <label>Upload to <select value={destination} disabled={dirty||busy} onChange={e=>setDestination(e.target.value)}>{groups.map(g=><option key={g.id} value={g.id}>{g.title}</option>)}</select></label>
+    <label className="upload-picker"><span>{cloud?"Upload photos or videos":"Upload photos"}</span>
+      <input type="file" multiple accept={"image/jpeg,image/png,image/webp"+(cloud?",video/mp4,video/webm":"")} disabled={busy||dirty} onChange={e=>{
         const files=Array.from(e.target.files??[]);e.target.value="";
         if(!files.length)return;
         action(async()=>{
           let count=0;const errors:string[]=[];
           for(const f of files) {
             try {
+              let filename=f.name;
+              if(cloud&&/\.(mp4|webm)$/i.test(f.name)){
+                filename=f.name.replace(/\.[^.]+$/,"").replace(/[^a-z0-9_-]/ig,"_").slice(0,100)+f.name.slice(f.name.lastIndexOf("."));
+                const auth=await fetch("/api/admin/portfolio?video="+encodeURIComponent(filename),{method:"POST",headers});
+                if(!auth.ok)throw new Error(await auth.text());
+                const form=new FormData();
+                for(const [k,v] of Object.entries(await auth.json()))form.set(k,String(v));
+                form.set("file",f);
+                const result=await fetch("https://upload.imagekit.io/api/v1/files/upload",{method:"POST",body:form});
+                if(!result.ok)throw new Error((await result.json()).message||"Video upload failed.");
+                filename=(await result.json()).name;
+              }else{
               if(f.size>32*1024*1024)throw new Error("Exceeds 32 MB.");
               const body=cloud?await prepareUpload(f):f;
               await send("/api/admin/photos?name="+encodeURIComponent(f.name),"POST",body);
+              }
+              await send("/api/admin/assign?"+new URLSearchParams({name:filename,group:destination}),"POST");
               count++;
             }
             catch(err){errors.push(f.name+" — "+(err as Error).message);}
@@ -66,11 +87,11 @@ export default function Admin({authenticated,photos,cloud,cover,inset}:{authenti
           return count+" added. "+errors.join(" ");
         });
       }}/>
-    </label><small className="upload-hint">JPG, PNG or WebP · up to 32 MB each</small><p role="status">{busy?"Saving changes…":message}</p>
-    <div className="admin-photos">{photos.map(p=><article key={p.name}><img src={media(p,480)} alt={p.title} loading="lazy"/><strong>{p.name}</strong>
+    </label><small className="upload-hint">JPG, PNG or WebP · up to 32 MB each{cloud?" · MP4 and WebM via ImageKit":""}</small><p role="status">{busy?"Saving changes…":message}</p>
+    <div className="admin-photos">{photos.map(p=><article key={p.name}>{p.video?<video controls muted preload="metadata" src={p.imageUrl}/>:<img src={media(p,480)} alt={p.title} loading="lazy"/>}<strong>{p.name}</strong>
       {deleting===p.name?<div className="photo-actions"><button className="confirm-delete" disabled={busy} onClick={()=>action(async()=>{
         await send("/api/admin/photos?name="+encodeURIComponent(p.name)+"&v="+p.version,"DELETE");setDeleting(null);return p.name+" removed.";
-      })}>Confirm delete</button> <button className="cancel-delete" disabled={busy} onClick={()=>setDeleting(null)}>Cancel</button></div>:<div className="photo-actions"><button disabled={busy} onClick={()=>setDeleting(p.name)}>Delete</button><button disabled={busy} onClick={()=>setEditing({slot:"gallery",photo:p})}>Crop</button></div>}
+      })}>Confirm delete</button> <button className="cancel-delete" disabled={busy} onClick={()=>setDeleting(null)}>Cancel</button></div>:<div className="photo-actions"><button disabled={busy||dirty} onClick={()=>setDeleting(p.name)}>Delete</button>{!p.video&&<button disabled={busy} onClick={()=>setEditing({slot:"gallery",photo:p})}>Crop</button>}</div>}
     </article>)}</div></>:<div className="signin"><p className="kicker"><i/> Photographer access</p><h1>Studio <em>sign-in.</em></h1>
     <form onSubmit={e=>{e.preventDefault();action(async()=>{await send("/api/admin/session","POST",password);setPassword("");return "";});}}>
       <label>Admin password<input required autoComplete="current-password" type="password" value={password} onChange={e=>setPassword(e.target.value)}/></label>

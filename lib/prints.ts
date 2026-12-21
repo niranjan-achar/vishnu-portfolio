@@ -3,9 +3,9 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { gallery } from "./gallery";
+import { gallery,portfolioFile } from "./gallery";
 import { imageKitEnabled, listAssets, uploadAsset } from "./imagekit";
-import type { Photo } from "./photo";
+import type { Photo,Group } from "./photo";
 
 const folder="/vishnu-portfolio/edits";
 export const editDirectory=path.join(process.cwd(),".photobook","edits");
@@ -28,12 +28,17 @@ export async function prints(){
   photos.sort((a,b)=>(ranks.get(a.name)??Infinity)-(ranks.get(b.name)??Infinity));
   const images=photos.map(p=>edited(p,photoKey(p)));
   const cover:Photo={name:"cover",title:"Cover photograph",version:"cover",width:960,height:1280,imageUrl:"/portfolio/hero/hero-1.jpeg"};
-  const inset=images.find(p=>p.name==="5.JPG")??images[0];
-  return {photos:images,cover:edited(cover,key("cover")),inset:edited(inset??{...cover,name:"inset",title:"Inset photograph"},key("inset")),hasInset:!!inset||latest.has(key("inset"))};
+  const inset=images.find(p=>p.name==="5.JPG")??images.find(p=>!p.video);
+  const about=edited({...cover,name:"about",title:"About me",version:"about",imageUrl:await portfolioFile("about/hero-2.jpeg","hero/hero-2.jpeg")??cover.imageUrl},key("about"));
+  const groups=await readOrder<Group[]>("categories");
+  const ids=new Set(images.map(p=>p.version));
+  for(const group of groups)group.items=group.items.filter(id=>ids.has(id));
+  if(!groups.length) (groups as Group[]).push({id:"featured",title:"Selected work",hidden:false,items:images.map(p=>p.version)});
+  return {about,groups:groups as Group[],photos:images,cover:edited(cover,key("cover")),inset:edited(inset??{...cover,name:"inset",title:"Inset photograph"},key("inset")),hasInset:!!inset||latest.has(key("inset"))};
 }
 export async function savePrint(slot:string,name:string,expected:string,bytes:Buffer){
   const state=await prints();
-  const p=slot==="cover"?state.cover:slot==="inset"?state.inset:slot==="gallery"?state.photos.find(p=>p.name===name):undefined;
+  const p=slot==="about"?state.about:slot==="cover"?state.cover:slot==="inset"?state.inset:slot==="gallery"?state.photos.find(p=>p.name===name):undefined;
   if(!p || (p.editVersion??p.version)!==expected)return false;
   const id=slot==="gallery"?photoKey(p):key(slot);
   const {data,info}=await sharp(bytes,{limitInputPixels:80_000_000}).rotate().resize({width:3000,height:3000,fit:"inside",withoutEnlargement:true}).jpeg({quality:93}).toBuffer({resolveWithObject:true});

@@ -23,6 +23,25 @@
 }
 .order-editor ol{list-style:none;padding:0;max-width:38rem}.order-editor li{display:flex;align-items:center;gap:.6rem;padding:.5rem 0;border-bottom:1px solid var(--line)}.order-editor img{width:60px;height:50px;object-fit:contain}.order-editor span{flex:1;overflow-wrap:anywhere}.order-editor li button{min-width:42px;min-height:42px;border:1px solid var(--line);background:var(--paper);border-radius:.5rem}
 .mast{position:sticky;top:0;z-index:30;background:var(--paper)}
+.quick-links,.group-row,.collections form,.category-save{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.quick-links{margin-top:1rem}
+.quick-links a{display:grid;place-items:center;border:1px solid #883f3444;color:#853f33;border-radius:50%;width:44px;height:44px}
+.quick-links a:hover,.collections button[aria-pressed=true],.category-save button:first-child{background:#833e32;color:#fff8ef}
+.deck-print video,.viewer-image video,.admin-photos video{width:100%;height:100%;object-fit:contain;background:#221d19}
+.viewer-image video{height:70dvh}
+.admin-photos video{height:auto}
+.playmark{background:#31261ee0;color:white;border-radius:3rem;padding:.8rem 1.3rem}
+.work h2{overflow-wrap:anywhere}
+.collections button,.collections input,.studio select{padding:.6rem .8rem;border:1px solid #cabbab;border-radius:.75rem;background:#fffaf3;color:#593a30;min-height:42px;font:inherit;max-width:100%}
+.collections button:disabled{opacity:.45}
+.collections input,.group-row strong{flex:1;min-width:8rem}
+.group-row{padding:.8rem 0;border-bottom:1px solid #cabbab}
+.collections h3{font-size:2rem;margin:1.4rem 0 .5rem;overflow-wrap:anywhere}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:.8rem;margin:1rem 0;max-height:60vh;overflow:auto}
+.choices button:first-child{width:100%;padding:.35rem;overflow-wrap:anywhere;font-size:.85rem}
+.choices img,.choices video{width:100%;height:100px;object-fit:contain;display:block;margin-bottom:.4rem}
+.choices button+button{width:50%}
+.category-save{position:sticky;bottom:0;background:#f5efe6;padding:.75rem 0;z-index:2}
 html{scroll-padding-top:calc(91px + 1rem)}
 @media(max-width:740px){html{scroll-padding-top:calc(72px + 1rem)}}
 

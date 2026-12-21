@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import CropFrame from "./CropFrame";
 import {media,type Photo} from "../lib/photo";
-export type EditTarget={photo:Photo;slot:"gallery"|"cover"|"inset"};
+export type EditTarget={photo:Photo;slot:"gallery"|"cover"|"inset"|"about"};
 export default function PrintEditor({target,close,saved}:{target:EditTarget;close:()=>void;saved:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null),image=useRef<HTMLImageElement>(null);
   const [file,setFile]=useState(""),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -36,7 +36,7 @@ export default function PrintEditor({target,close,saved}:{target:EditTarget;clos
     }catch(e){setError(e instanceof Error?e.message:"Could not save.");}finally{setBusy(false);}
   }
   return <dialog ref={dialog} className="print-editor" aria-label="Photo editor" onCancel={e=>{e.preventDefault();if(!busy)close();}}>
-    <h2>{target.slot==="gallery"?"Crop photograph":target.slot==="cover"?"Main hero photo":"Inset hero photo"}</h2>
+    <h2>{target.slot==="gallery"?"Crop photograph":target.slot==="cover"?"Main hero photo":target.slot==="about"?"About me":"Inset hero photo"}</h2>
     {target.slot!=="gallery"&&<label className="upload-picker">Replace photo<input disabled={busy} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];if(f){setFile(URL.createObjectURL(f));setReady(false);setEdges([0,0,100,100]);setError("");}}}/></label>}
     <div className="crop-stage"><img ref={image} crossOrigin="anonymous" src={src} alt="Crop preview" onLoad={()=>setReady(true)} onError={()=>{setReady(false);setError("Image could not be loaded.");}}/>
     <CropFrame edges={edges} change={setEdges} disabled={!ready||busy}/></div>

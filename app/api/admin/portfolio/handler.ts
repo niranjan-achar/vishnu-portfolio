@@ -41,7 +41,9 @@ export async function POST(req:Request){
   const token=randomUUID(),expire=Math.floor(Date.now()/1000)+300;
   const signature=createHmac("sha1",process.env.IMAGEKIT_PRIVATE_KEY!).update(token+expire).digest("hex");
   if(!process.env.IMAGEKIT_PUBLIC_KEY)return new Response("Set IMAGEKIT_PUBLIC_KEY to enable direct PDF uploads.",{status:503});
-  return Response.json({token,expire:String(expire),signature,publicKey:process.env.IMAGEKIT_PUBLIC_KEY,folder:folder+"/"+token,fileName,useUniqueFileName:"false",overwriteFile:"false"},{headers:noCache});
+  const video=new URL(req.url).searchParams.get("video");
+  if(video && !/^[a-zA-Z0-9_-]{1,100}\.(mp4|webm)$/i.test(video))return new Response("Invalid video filename.",{status:400});
+  return Response.json({token,expire:String(expire),signature,publicKey:process.env.IMAGEKIT_PUBLIC_KEY,folder:video?"/vishnu-portfolio/series":folder+"/"+token,fileName:video||fileName,useUniqueFileName:"false",overwriteFile:"false"},{headers:noCache});
 }
 export async function PUT(req:Request){
   if(!await authorized(req))return new Response("Sign in again.",{status:401});
